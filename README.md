@@ -85,6 +85,12 @@ A note on honesty, which the project takes seriously: the flowcharts distinguish
 
 ---
 
+## Licence
+
+GLMP is dedicated to the public domain under [CC0 1.0 Universal](LICENSE).
+
+**Exception: `collaborations/`.** Work under `collaborations/` belongs to its authors and keeps their rights. CC0 covers it only if its authors agree to CC0.
+
 ## Citation
 
 If you build on this work, please cite the methods paper:
