@@ -4,6 +4,12 @@ Hand-maintained priorities with live AUTO-STATUS appended below.
 Read alongside: `docs/GLMP_GOALS.md`.
 
 <!-- CURATED:START -->
+> **Frozen 2026-12-08: open items moved to GitHub Issues.** This curated list is no longer
+> maintained; GitHub Issues are the suite's single to-do list. Open work is in
+> [glmp Issues labelled `glmp`](https://github.com/garywelz/glmp/issues?q=is%3Aissue+is%3Aopen+label%3Aglmp) and [copernicus-web Issues labelled `core`](https://github.com/garywelz/copernicus-web/issues?q=is%3Aissue+is%3Aopen+label%3Acore)
+> (also [atap](https://github.com/garywelz/atap/issues?q=is%3Aissue+is%3Aopen+label%3Aatap) and [tdap](https://github.com/garywelz/tdap/issues?q=is%3Aissue+is%3Aopen+label%3Atdap)); see copernicus-web `governance/BULLETIN.md` entry 063.
+> The AUTO-STATUS section below this list, and the Jetson cron that rebuilds it, are unchanged.
+
 ## Where things stand — 2026-07-23
 
 **Findability pattern (through-line).** Suite checks often ask whether things

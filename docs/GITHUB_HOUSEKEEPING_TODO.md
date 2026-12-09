@@ -1,5 +1,10 @@
 # GitHub housekeeping — findings not executed under item #28
 
+> **Frozen 2026-12-08: findings moved to GitHub Issues.** Still-open items are in
+> [copernicus-web Issues labelled `core`](https://github.com/garywelz/copernicus-web/issues?q=is%3Aissue+is%3Aopen+label%3Acore) (the repo hygiene and tracked-files
+> bundles, among others); see copernicus-web `governance/BULLETIN.md` entry 063. This file
+> is kept as the 2026-08-04 survey record and is no longer edited.
+
 *Survey date 2026-08-04. Item #28 was scoped to Core execution only
 (`copernicus-web`). Everything below was found during that survey but belongs to
 another project's scope, or needs a decision before anyone acts.*
