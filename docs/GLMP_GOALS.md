@@ -222,7 +222,8 @@ manuscripts. Current paper status:
 
 All papers live in GitHub repos that Cursor has indexed:
 - github.com/garywelz/glmp — primary GLMP repo
-- github.com/garywelz/copernicus-web — knowledge engine infrastructure
+- github.com/garywelz/copernicus-web — knowledge engine infrastructure (private repo)
+- github.com/garywelz/copernicus-governance — suite governance (public)
 - Additional repos may be referenced in future sessions
 
 When Gary indicates a paper is approaching submission, Cursor should
@@ -299,5 +300,6 @@ not baked into the identifier, to keep IDs lean and URL-safe.
 | GCS bucket | regal-scholar-453620-r7-podcast-storage | Static assets, HTML viewers, metadata |
 | Cloud Run API | copernicus-podcast-api-phzp4ie2sq-uc.a.run.app | Browse/search API |
 | GLMP GitHub | github.com/garywelz/glmp | Decoder pipeline, process catalog, papers |
-| Copernicus GitHub | github.com/garywelz/copernicus-web | Knowledge engine infrastructure |
+| Copernicus GitHub | github.com/garywelz/copernicus-web | Knowledge engine infrastructure (private repo) |
+| Suite governance | github.com/garywelz/copernicus-governance | Constitution, agent roles, bulletin (public) |
 | Embeddings | OpenAI text-embedding-3-small (1536-d) | Frozen — do not change |

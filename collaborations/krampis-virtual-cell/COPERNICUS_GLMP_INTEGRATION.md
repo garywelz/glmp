@@ -27,7 +27,7 @@ flowchart LR
 | Repo | Role |
 |---|---|
 | [garywelz/glmp](https://github.com/garywelz/glmp) | Flowcharts, manifest, annotation schema, integration scripts |
-| [garywelz/copernicus-web](https://github.com/garywelz/copernicus-web) | Firestore `research_papers`, `glmp_processes`, ingest/backfill |
+| [garywelz/copernicus-web](https://github.com/garywelz/copernicus-web) (private; ask Gary for read access) | Firestore `research_papers`, `glmp_processes`, ingest/backfill |
 | [garywelz/copernicusai-research-metadata](https://github.com/garywelz/copernicusai-research-metadata) | Stub README only — real stack is `copernicus-web` |
 
 ---
@@ -100,6 +100,7 @@ python3 scripts/link_glmp_processes_to_papers.py --apply
 **Prerequisites for gap/classifier scripts:** clone `copernicus-web` locally:
 
 ```bash
+# copernicus-web is private: this needs read access from Gary
 git clone https://github.com/garywelz/copernicus-web.git
 # papers under huggingface-space/metadata-database/papers/
 ```
