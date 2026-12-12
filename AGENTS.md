@@ -3,16 +3,16 @@
 Read by every agent that works in this repo: Claude Code (via `CLAUDE.md`), Cursor (local
 and Cursor Projects), and Claude Chat. This file holds only pointers and facts specific
 to this repo. **Everything shared lives in one place:**
-https://raw.githubusercontent.com/garywelz/copernicus-web/main/governance/AGENT_ROLES.md
+https://raw.githubusercontent.com/garywelz/copernicus-governance/main/governance/AGENT_ROLES.md
 
 ## Before you do anything
 
 Fetch these live, with plain fetches (no cache-busters). GitHub wins over any uploaded,
 remembered, or pasted copy.
 
-- Agent roles, lanes, session rules, repo↔Space map: https://raw.githubusercontent.com/garywelz/copernicus-web/main/governance/AGENT_ROLES.md
-- Constitution: https://raw.githubusercontent.com/garywelz/copernicus-web/main/governance/CONSTITUTION.md
-- Bulletin (read the newest entries): https://raw.githubusercontent.com/garywelz/copernicus-web/main/governance/BULLETIN.md
+- Agent roles, lanes, session rules, repo↔Space map: https://raw.githubusercontent.com/garywelz/copernicus-governance/main/governance/AGENT_ROLES.md
+- Constitution: https://raw.githubusercontent.com/garywelz/copernicus-governance/main/governance/CONSTITUTION.md
+- Bulletin (read the newest entries): https://raw.githubusercontent.com/garywelz/copernicus-governance/main/governance/BULLETIN.md
 - GLMP master to-do: https://raw.githubusercontent.com/garywelz/glmp/main/docs/GLMP_MASTER_TODO.md
 
 Then follow the **Session rules** and your lane in `AGENT_ROLES.md`, and report in its
@@ -37,4 +37,5 @@ to or tighten the shared rules, never loosen their invariants
   coordinator cannot reach the Jetson.
 - Never auto-apply reselection without biologist review.
 - `docs/AGENT_ROLES.md` here is a pointer only; the document moved to
-  `copernicus-web/governance/` in v2.0.
+  `copernicus-web/governance/` in v2.0, and to its own public repo, `copernicus-governance`,
+  on 2026-12-11.
