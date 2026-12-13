@@ -15,32 +15,46 @@ PROJECT_ID = "regal-scholar-453620-r7"
 REGION = "us-central1"
 BUCKET_NAME = "regal-scholar-453620-r7-podcast-storage"
 
+# Gemini models to try, in order. Both are GA on Vertex AI (checked Dec 2026).
+# The names used before (gemini-3.0-*, gemini-1.5-*, gemini-pro) are not in Google's current model list.
+MODEL_NAMES = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+]
+
+
+class _GeminiWithFallback:
+    """Calls generate_content on each model in MODEL_NAMES until one succeeds.
+
+    GenerativeModel(name) does not check that the model exists; an unknown or
+    retired model only fails when generate_content is called. So the fallback
+    has to wrap the call, not the constructor.
+    """
+
+    def __init__(self, model_names):
+        self.model_names = list(model_names)
+
+    def generate_content(self, *args, **kwargs):
+        last_error = None
+        for name in self.model_names:
+            try:
+                return GenerativeModel(name).generate_content(*args, **kwargs)
+            except Exception as e:
+                print(f"Warning: {name} failed: {e}")
+                last_error = e
+        raise Exception(f"All Gemini models failed: {last_error}")
+
+
 def get_gemini_model():
-    """Get or initialize Gemini model (lazy initialization with error handling)"""
+    """Get the Gemini client (lazy initialization; tries each model in MODEL_NAMES)"""
     global gemini_model
     if gemini_model is None:
         try:
             vertexai.init(project=PROJECT_ID, location=REGION)
-            # Try Gemini 3.0 models first, then fall back to 1.5 models
-            model_names = [
-                "gemini-3.0-pro",
-                "gemini-3.0-flash", 
-                "gemini-1.5-pro",
-                "gemini-1.5-flash"
-            ]
-            for model_name in model_names:
-                try:
-                    gemini_model = GenerativeModel(model_name)
-                    print(f"✓ Initialized {model_name} model")
-                    break
-                except Exception as e:
-                    print(f"Warning: {model_name} failed: {e}")
-                    continue
-            if gemini_model is None:
-                raise Exception("All Gemini models failed to initialize")
+            gemini_model = _GeminiWithFallback(MODEL_NAMES)
         except Exception as e:
             print(f"Warning: Vertex AI init failed: {e}")
-            gemini_model = False  # Mark as failed
+            gemini_model = False  # Mark as failed to avoid retrying
     return gemini_model if gemini_model else None
 
 # Initialize model variable
