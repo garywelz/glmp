@@ -217,7 +217,7 @@
     <div class="chat-container">
         <div class="chat-header">
             <h2>Chat with GLMP Assistant</h2>
-            <p style="margin-top: 0.5rem; opacity: 0.9; font-size: 0.9rem;">I can help you suggest a biological process to be analyzed and added to the GLMP collection.</p>
+            <p style="margin-top: 0.5rem; opacity: 0.9; font-size: 0.9rem;">I can help you suggest a biological process for the GLMP collection. Suggestions are reviewed by a person before anything is added.</p>
         </div>
         
         <div id="chat-messages" class="chat-messages">
@@ -259,7 +259,7 @@
             chatSessionId = `session_${Date.now()}`;
             
             // Show welcome message
-            addChatMessage('bot', 'Hello! I can help you suggest a biological process to be analyzed and added to the GLMP collection. What process would you like to see?');
+            addChatMessage('bot', 'Hello! I can help you suggest a biological process for the GLMP collection. A person reviews each suggestion before anything is added. What process would you like to see?');
             
             // Focus input
             setTimeout(() => {
@@ -385,7 +385,7 @@
             approveBtn.disabled = true;
             approveBtn.textContent = 'Generating...';
             
-            addChatMessage('system', '✅ Approved! Generating process flowchart... This may take 30-60 seconds.');
+            addChatMessage('system', '✅ Approved! Drafting a flowchart for review... This may take 30-60 seconds.');
             
             try {
                 const response = await fetch(PROCESS_SUGGESTION_ENDPOINT, {
@@ -406,8 +406,8 @@
                     throw new Error(data.error || 'Failed to generate process');
                 }
                 
-                addChatMessage('system', '✅ Process generated successfully!');
-                addChatMessage('bot', `Great! The process "${data.processId}" has been created and saved to the GLMP collection.\n\n📍 WHERE TO FIND IT:\n• It will appear in the database table\n• Look under the "${currentProcessSuggestion.organism}" section\n• Process name: "${currentProcessSuggestion.name}"\n\n⏰ TO SEE IT:\n• Visit the database table page\n• The process will appear after a refresh\n\n🔍 TO VIEW IT:\n• Click on the process name in the table\n• This opens the interactive flowchart\n\nThank you for contributing to the GLMP collection!`);
+                addChatMessage('system', '✅ Draft saved for review.');
+                addChatMessage('bot', `Thank you! A draft flowchart for "${currentProcessSuggestion.name}" has been saved for review.\n\nIt is not in the GLMP collection yet. The draft was written by an AI model, so a person checks it against the literature first, and it appears in the database table only if it is accepted.`);
                 
             } catch (error) {
                 console.error('Generation error:', error);

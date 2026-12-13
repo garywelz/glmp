@@ -6,8 +6,6 @@ from google.cloud import storage
 from feedback_processor import (
     analyze_feedback_with_llm,
     assess_risk_simple,
-    apply_low_risk_change,
-    save_process_update,
     add_to_review_queue
 )
 from comments_storage import save_comment, load_comments
@@ -181,59 +179,20 @@ def process_feedback_with_llm(feedback_data: dict, bucket_name: str):
             matching_comment["llm_analysis"] = analysis
             matching_comment["analyzed_at"] = datetime.now(timezone.utc).isoformat()
             
-            # Update status based on analysis
-            if analysis["auto_apply"] and analysis["risk_level"] == "low" and analysis["confidence"] > 0.7:
-                matching_comment["status"] = "under_review"  # Will be "applied" after successful change
-            elif analysis["risk_level"] == "high":
-                matching_comment["status"] = "under_review"
+            # Review-only: the comment stays with a person to review whatever the model says.
+            matching_comment["status"] = "under_review"
             
             # Save updated comment
             from comments_storage import save_comment
             # Re-save the comment (we'll need to update the whole file)
-            # For now, we'll handle this in the auto-apply section
     except Exception as e:
         print(f"Error updating comment with analysis: {e}")
     
-    # Handle based on risk level
-    if analysis["auto_apply"] and analysis["risk_level"] == "low" and analysis["confidence"] > 0.7:
-        # Auto-apply low-risk changes
-        print(f"✅ Auto-applying low-risk change")
-        if process_data:
-            success, message = apply_low_risk_change(
-                process_data,
-                analysis["suggested_changes"],
-                feedback_data
-            )
-            if success:
-                save_process_update(process_id, process_data, bucket_name)
-                print(f"✓ Applied change: {message}")
-                
-                # Update comment status to "applied" and add reply
-                try:
-                    from comments_storage import update_comment_status, add_reply_to_comment
-                    comments = load_comments(process_id, bucket_name)
-                    suggestion_text = feedback_data.get("suggestion", "")
-                    # Find the most recent matching comment
-                    for comment in reversed(comments):
-                        if comment.get("suggestion") == suggestion_text and comment.get("status") == "pending":
-                            update_comment_status(process_id, comment["id"], "applied", bucket_name)
-                            add_reply_to_comment(process_id, comment["id"], {
-                                "author": "GLMP System",
-                                "message": f"✅ Applied automatically: {message}"
-                            }, bucket_name)
-                            break
-                except Exception as e:
-                    print(f"Error updating comment after auto-apply: {e}")
-            else:
-                print(f"⚠️ Could not apply change: {message}")
-                add_to_review_queue(feedback_data, analysis, bucket_name)
-        else:
-            print("⚠️ No process data available for auto-apply")
-            add_to_review_queue(feedback_data, analysis, bucket_name)
-    else:
-        # Add to review queue
-        print(f"📋 Adding to review queue (risk: {analysis['risk_level']})")
-        add_to_review_queue(feedback_data, analysis, bucket_name)
+    # Review-only: every suggestion goes to the review queue with the model's
+    # analysis attached. Published process files are never changed here; a person
+    # applies accepted changes separately.
+    print(f"📋 Adding to review queue (risk: {analysis['risk_level']})")
+    add_to_review_queue(feedback_data, analysis, bucket_name)
 
 
 # Email sending removed - using comments system instead
