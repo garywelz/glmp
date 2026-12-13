@@ -1,9 +1,10 @@
 """
 Feedback Processor with LLM Integration
-Analyzes feedback, determines risk level, and handles auto-apply or review queue
+Analyzes feedback and determines risk level; every item goes to the review queue (nothing is auto-applied)
 """
 
 import json
+import os
 import re
 from typing import Dict, Tuple, Optional
 from google.cloud import storage
@@ -17,12 +18,11 @@ REGION = "us-central1"
 # Initialize Vertex AI (lazy - only when needed)
 _gemini_model = None
 
-# Gemini models to try, in order. Both are GA on Vertex AI (checked Dec 2026).
-# The names used before (gemini-3.0-*, gemini-1.5-*, gemini-pro) are not in Google's current model list.
-MODEL_NAMES = [
-    "gemini-3.8-flash",
-    "gemini-3.5-flash-lite",
-]
+# Gemini models to try, in order, from the GEMINI_MODELS setting (comma-separated).
+# To change models, set GEMINI_MODELS on the function and redeploy; no code change needed.
+# The default below is used only when the setting is missing (both GA on Vertex AI, checked Dec 2026).
+DEFAULT_GEMINI_MODELS = "gemini-3.8-flash,gemini-3.5-flash-lite"
+MODEL_NAMES = [m.strip() for m in os.environ.get("GEMINI_MODELS", DEFAULT_GEMINI_MODELS).split(",") if m.strip()]
 
 
 class _GeminiWithFallback:
@@ -40,7 +40,9 @@ class _GeminiWithFallback:
         last_error = None
         for name in self.model_names:
             try:
-                return GenerativeModel(name).generate_content(*args, **kwargs)
+                response = GenerativeModel(name).generate_content(*args, **kwargs)
+                print(f"GEMINI_MODEL_USED {name}")
+                return response
             except Exception as e:
                 print(f"Warning: {name} failed: {e}")
                 last_error = e
@@ -127,8 +129,7 @@ TASK: Analyze this feedback and determine:
    - false: Needs human review (medium/high risk, ambiguous, or significant change)
 
 3. RESPONSE MESSAGE: A friendly message to the user
-   - If auto-apply: Thank them and confirm the change was made
-   - If not: Thank them and explain it will be reviewed
+   - Thank them and explain that a person will review it (no change is applied automatically)
 
 4. SUGGESTED CHANGES: JSON object with specific changes to make
    - Format: {{"type": "update_label"|"add_node"|"fix_typo"|etc, "details": {{...}}}}
@@ -201,73 +202,6 @@ def assess_risk_simple(feedback_data: Dict) -> str:
     
     # Medium risk by default
     return "medium"
-
-
-def apply_low_risk_change(process_data: Dict, change_details: Dict, feedback_data: Dict) -> Tuple[bool, str]:
-    """
-    Apply a low-risk change to the process JSON
-    
-    Returns:
-        (success: bool, message: str)
-    """
-    change_type = change_details.get("type", "")
-    
-    try:
-        if change_type == "update_label" or change_type == "fix_typo":
-            # Update a node label
-            node_id = change_details.get("details", {}).get("node_id", "")
-            new_label = change_details.get("details", {}).get("new_label", "")
-            
-            if node_id and new_label:
-                mermaid = process_data.get("mermaid", "")
-                # Find and replace the node label
-                # Pattern: node_id["old label"] or node_id[old label]
-                pattern = rf'{re.escape(node_id)}\[([^\]]+)\]'
-                replacement = f'{node_id}["{new_label}"]'
-                updated_mermaid = re.sub(pattern, replacement, mermaid, count=1)
-                
-                if updated_mermaid != mermaid:
-                    process_data["mermaid"] = updated_mermaid
-                    return True, f"Updated label for node {node_id}"
-        
-        elif change_type == "update_description":
-            # Update process description
-            new_desc = change_details.get("details", {}).get("new_description", "")
-            if new_desc:
-                process_data["description"] = new_desc
-                return True, "Updated process description"
-        
-        return False, "Change type not implemented or invalid"
-        
-    except Exception as e:
-        print(f"Error applying change: {e}")
-        return False, f"Error applying change: {str(e)}"
-
-
-def save_process_update(process_id: str, process_data: Dict, bucket_name: str) -> bool:
-    """
-    Save updated process JSON to GCS
-    """
-    try:
-        storage_client = storage.Client()
-        bucket = storage_client.bucket(bucket_name)
-        
-        # Determine file path
-        organism = process_id.split('_')[0]  # e.g., 'ecoli' from 'ecoli_lac_operon'
-        file_path = f"glmp-v2/processes/{organism}/{process_id}.json"
-        
-        blob = bucket.blob(file_path)
-        blob.upload_from_string(
-            json.dumps(process_data, indent=2),
-            content_type="application/json"
-        )
-        
-        print(f"✓ Updated process {process_id} in GCS")
-        return True
-        
-    except Exception as e:
-        print(f"Error saving process update: {e}")
-        return False
 
 
 def add_to_review_queue(feedback_data: Dict, analysis: Dict, bucket_name: str) -> bool:

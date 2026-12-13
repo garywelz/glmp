@@ -4,6 +4,8 @@ Handles interactive chat to clarify process suggestions and generate processes
 """
 
 import json
+import os
+import re
 from datetime import datetime, timezone
 from flask import Request
 from google.cloud import storage
@@ -15,12 +17,11 @@ PROJECT_ID = "regal-scholar-453620-r7"
 REGION = "us-central1"
 BUCKET_NAME = "regal-scholar-453620-r7-podcast-storage"
 
-# Gemini models to try, in order. Both are GA on Vertex AI (checked Dec 2026).
-# The names used before (gemini-3.0-*, gemini-1.5-*, gemini-pro) are not in Google's current model list.
-MODEL_NAMES = [
-    "gemini-3.8-flash",
-    "gemini-3.5-flash-lite",
-]
+# Gemini models to try, in order, from the GEMINI_MODELS setting (comma-separated).
+# To change models, set GEMINI_MODELS on the function and redeploy; no code change needed.
+# The default below is used only when the setting is missing (both GA on Vertex AI, checked Dec 2026).
+DEFAULT_GEMINI_MODELS = "gemini-3.8-flash,gemini-3.5-flash-lite"
+MODEL_NAMES = [m.strip() for m in os.environ.get("GEMINI_MODELS", DEFAULT_GEMINI_MODELS).split(",") if m.strip()]
 
 
 class _GeminiWithFallback:
@@ -38,7 +39,9 @@ class _GeminiWithFallback:
         last_error = None
         for name in self.model_names:
             try:
-                return GenerativeModel(name).generate_content(*args, **kwargs)
+                response = GenerativeModel(name).generate_content(*args, **kwargs)
+                print(f"GEMINI_MODEL_USED {name}")
+                return response
             except Exception as e:
                 print(f"Warning: {name} failed: {e}")
                 last_error = e
@@ -63,8 +66,20 @@ gemini_model = None
 storage_client = storage.Client()
 
 
+def _safe_name(value, fallback: str) -> str:
+    """Letters, digits, - and _ only, at most 80 characters, for use in a storage path."""
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", str(value or "")).strip("_")[:80]
+    return cleaned or fallback
+
+
 def glmp_process_suggestion(request: Request):
-    """HTTP Cloud Function to handle process suggestion chat"""
+    """HTTP Cloud Function to handle process suggestion chat.
+
+    Review-only: an approved suggestion is saved to the review queue
+    (glmp-process-suggestions/pending/). It never changes the published
+    collection (glmp-v2/processes/ or glmp-v2/metadata.json); a person adds
+    reviewed processes to the collection separately.
+    """
     cors_headers = {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "POST, OPTIONS, GET",
@@ -261,38 +276,27 @@ def handle_approval(data: dict, cors_headers: dict):
         if not process_json:
             return (json.dumps({"error": "Failed to generate process"}), 500, cors_headers)
         
-        # Save to GCS
-        process_id = process_json.get("id", f"{process['organism'].lower().replace(' ', '_')}_{process['name'].lower().replace(' ', '_')}")
-        organism_dir = process['organism'].lower().replace(' ', '_').replace('.', '')
-        if 'ecoli' in organism_dir or 'e. coli' in organism_dir.lower():
-            organism_dir = 'ecoli'
-        elif 'yeast' in organism_dir or 's. cerevisiae' in organism_dir.lower():
-            organism_dir = 'yeast'
-        
-        file_path = f"glmp-v2/processes/{organism_dir}/{process_id}.json"
+        # Save to the review queue only. Each file gets a new timestamped name,
+        # so nothing existing is overwritten, and the published collection is untouched.
+        process_id = _safe_name(process_json.get("id") or f"{process.get('organism', '')}_{process.get('name', '')}", "suggested_process")
+        process_json["verified"] = False
+        process_json["reviewStatus"] = "pending_review"
+        process_json["suggestedVia"] = "glmp_process_suggestion"
+        process_json["sessionId"] = _safe_name(session_id, "no_session")
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        file_path = f"glmp-process-suggestions/pending/{process_id}-{stamp}.json"
         bucket = storage_client.bucket(BUCKET_NAME)
         blob = bucket.blob(file_path)
         blob.upload_from_string(
             json.dumps(process_json, indent=2),
-            content_type="application/json"
+            content_type="application/json",
+            if_generation_match=0,
         )
         
-        # Update metadata (async - don't block)
-        try:
-            update_metadata(process_json)
-        except Exception as e:
-            print(f"Warning: Could not update metadata: {e}")
-        
-        # Add notification comment
-        try:
-            add_notification_comment(process_id, process_json.get("name", "New Process"))
-        except Exception as e:
-            print(f"Warning: Could not add notification comment: {e}")
-        
         return (json.dumps({
-            "status": "success",
+            "status": "pending_review",
             "processId": process_id,
-            "message": "Process generated and saved successfully"
+            "message": "Draft saved for review. It is not in the GLMP collection until a person reviews it."
         }), 200, cors_headers)
         
     except Exception as e:
@@ -395,7 +399,7 @@ def load_conversation(session_id: str) -> list:
     """Load conversation history from GCS"""
     try:
         bucket = storage_client.bucket(BUCKET_NAME)
-        blob = bucket.blob(f"glmp-process-suggestions/sessions/{session_id}.json")
+        blob = bucket.blob(f"glmp-process-suggestions/sessions/{_safe_name(session_id, 'no_session')}.json")
         if blob.exists():
             content = blob.download_as_text()
             data = json.loads(content)
@@ -409,7 +413,7 @@ def save_conversation(session_id: str, conversation: list):
     """Save conversation history to GCS"""
     try:
         bucket = storage_client.bucket(BUCKET_NAME)
-        blob = bucket.blob(f"glmp-process-suggestions/sessions/{session_id}.json")
+        blob = bucket.blob(f"glmp-process-suggestions/sessions/{_safe_name(session_id, 'no_session')}.json")
         data = {
             "sessionId": session_id,
             "conversation": conversation,
@@ -421,68 +425,3 @@ def save_conversation(session_id: str, conversation: list):
         )
     except Exception as e:
         print(f"Error saving conversation: {e}")
-
-
-def update_metadata(process_json: dict):
-    """Update metadata.json to include new process"""
-    try:
-        bucket = storage_client.bucket(BUCKET_NAME)
-        blob = bucket.blob("glmp-v2/metadata.json")
-        
-        if blob.exists():
-            metadata = json.loads(blob.download_as_text())
-        else:
-            metadata = {"processes": []}
-        
-        # Add new process with all required fields for the table
-        complexity = process_json.get("complexity", {})
-        logic_gates = complexity.get("logicGates", {})
-        
-        process_entry = {
-            "id": process_json.get("id"),
-            "name": process_json.get("name"),
-            "organism": process_json.get("organism"),
-            "category": process_json.get("category"),
-            "nodes": complexity.get("nodes", 0),
-            "conditionals": 0,  # Will be calculated if needed
-            "logicGates": {
-                "or": logic_gates.get("orGates", 0),
-                "and": logic_gates.get("andGates", 0)
-            },
-            "notGates": 0,  # Will be calculated if needed
-            "complexity": "detailed"  # Default complexity level
-        }
-        
-        if "processes" not in metadata:
-            metadata["processes"] = []
-        
-        # Check if already exists
-        existing_ids = [p.get("id") for p in metadata["processes"]]
-        if process_entry["id"] not in existing_ids:
-            metadata["processes"].append(process_entry)
-            blob.upload_from_string(
-                json.dumps(metadata, indent=2),
-                content_type="application/json"
-            )
-    except Exception as e:
-        print(f"Error updating metadata: {e}")
-
-
-def add_notification_comment(process_id: str, process_name: str):
-    """Add a notification comment to the process page"""
-    try:
-        from comments_storage import save_comment
-        
-        comment = {
-            "author": "GLMP System",
-            "role": "system",
-            "issueType": "notification",
-            "suggestion": f"Process '{process_name}' was generated from a user suggestion and added to the collection.",
-            "status": "applied",
-            "createdAt": datetime.now(timezone.utc).isoformat()
-        }
-        
-        save_comment(process_id, comment, BUCKET_NAME)
-    except Exception as e:
-        print(f"Error adding notification comment: {e}")
-
