@@ -9,39 +9,51 @@ import re
 from datetime import datetime, timezone
 from flask import Request
 from google.cloud import storage
-import vertexai
-from vertexai.generative_models import GenerativeModel
+from google import genai
 
-# Initialize Vertex AI
 PROJECT_ID = "regal-scholar-453620-r7"
-REGION = "us-central1"
 BUCKET_NAME = "regal-scholar-453620-r7-podcast-storage"
+
+# Gemini is called through the Gemini Developer API with an API key (google-genai SDK).
+# Vertex AI is not used. The key comes from Secret Manager as the GEMINI_API_KEY
+# secret environment variable (see deploy.sh); it is never in code or a plain env var.
 
 # Gemini models to try, in order, from the GEMINI_MODELS setting (comma-separated).
 # To change models, set GEMINI_MODELS on the function and redeploy; no code change needed.
-# The default below is used only when the setting is missing (both GA on Vertex AI, checked Dec 2026).
+# The default below is used only when the setting is missing (checked Dec 2026).
 DEFAULT_GEMINI_MODELS = "gemini-3.8-flash,gemini-3.5-flash-lite"
 MODEL_NAMES = [m.strip() for m in os.environ.get("GEMINI_MODELS", DEFAULT_GEMINI_MODELS).split(",") if m.strip()]
 
 
-class _GeminiWithFallback:
-    """Calls generate_content on each model in MODEL_NAMES until one succeeds.
+class _GeminiText:
+    """The part of a model response the callers use: .text, always a non-empty string."""
 
-    GenerativeModel(name) does not check that the model exists; an unknown or
-    retired model only fails when generate_content is called. So the fallback
-    has to wrap the call, not the constructor.
+    def __init__(self, text):
+        self.text = text
+
+
+class _GeminiWithFallback:
+    """Calls generate_content on each model in MODEL_NAMES until one returns text.
+
+    No max_output_tokens is set, so a thinking model has room to think and still
+    answer. A response with no text (for example, all tokens spent on thinking)
+    counts as a failure and the next model is tried.
     """
 
-    def __init__(self, model_names):
+    def __init__(self, client, model_names):
+        self.client = client
         self.model_names = list(model_names)
 
-    def generate_content(self, *args, **kwargs):
+    def generate_content(self, prompt):
         last_error = None
         for name in self.model_names:
             try:
-                response = GenerativeModel(name).generate_content(*args, **kwargs)
+                response = self.client.models.generate_content(model=name, contents=prompt)
+                text = (response.text or "").strip()
+                if not text:
+                    raise ValueError("empty response text")
                 print(f"GEMINI_MODEL_USED {name}")
-                return response
+                return _GeminiText(text)
             except Exception as e:
                 print(f"Warning: {name} failed: {e}")
                 last_error = e
@@ -53,10 +65,13 @@ def get_gemini_model():
     global gemini_model
     if gemini_model is None:
         try:
-            vertexai.init(project=PROJECT_ID, location=REGION)
-            gemini_model = _GeminiWithFallback(MODEL_NAMES)
+            api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+            if not api_key:
+                raise RuntimeError("GEMINI_API_KEY is not set")
+            client = genai.Client(api_key=api_key, vertexai=False)
+            gemini_model = _GeminiWithFallback(client, MODEL_NAMES)
         except Exception as e:
-            print(f"Warning: Vertex AI init failed: {e}")
+            print(f"Warning: Gemini client init failed: {e}")
             gemini_model = False  # Mark as failed to avoid retrying
     return gemini_model if gemini_model else None
 
@@ -305,7 +320,7 @@ def handle_approval(data: dict, cors_headers: dict):
 
 
 def generate_process_json(process: dict) -> dict:
-    """Generate full process JSON using Vertex AI"""
+    """Generate full process JSON using Gemini"""
     name = process.get("name", "")
     organism = process.get("organism", "E. coli")
     category = process.get("category", "Metabolic Pathway")
