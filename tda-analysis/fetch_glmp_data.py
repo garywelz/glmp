@@ -2,8 +2,10 @@
 Fetch GLMP biological process data from the metadata JSON.
 The JSON contains: process_id, process_name, organism, category, complexity,
 nodes, conditionals, or_gates, and_gates, not_gates.
+After fetching, adds flowchart loop counts (back-edges) per process.
 """
 
+import os
 import requests
 import pandas as pd
 
@@ -34,7 +36,7 @@ def fetch_and_parse_glmp():
             "conditional_count": int(p.get("conditionals", 0)),
             "or_gates": int(lg.get("or", 0)),
             "and_gates": int(lg.get("and", 0)),
-            "not_gates": int(p.get("notGates", 0)),
+            "not_gates": int(p.get("notGates", 0)),  # kept in CSV but not used as TDA feature
         })
 
     return pd.DataFrame(rows)
@@ -47,9 +49,18 @@ def main():
     # Save to CSV (this is our feature dataset)
     df.to_csv("glmp_features.csv", index=False)
     print("Saved to glmp_features.csv")
-    print(f"Columns: {list(df.columns)}")
+
+    # Add flowchart loop counts
+    try:
+        from add_loops_to_features import add_loops_column
+        add_loops_column()
+    except Exception as e:
+        print(f"Warning: could not add loops column: {e}")
+        print("Run add_loops_to_features.py manually to add loops.")
+
+    print(f"Columns: {list(pd.read_csv('glmp_features.csv').columns)}")
     print("\nSample:")
-    print(df.head())
+    print(pd.read_csv("glmp_features.csv").head())
 
     return df
 
