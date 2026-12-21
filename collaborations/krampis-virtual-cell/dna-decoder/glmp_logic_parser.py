@@ -31,7 +31,7 @@ import os
 import sys
 from datetime import datetime
 
-__version__ = "0.2.5"
+__version__ = "0.2.6"
 
 # Q-value threshold for confident gate evidence (matches production FIMO filter)
 CONFIDENCE_Q_THRESHOLD = 0.05
@@ -61,6 +61,17 @@ AND_MIN_BP  = 15    # cooperative binding lower threshold
 AND_MAX_BP  = 50    # cooperative binding upper threshold
 XOR_MAX_BP  = 15    # steric exclusion threshold
 NOT_OVERLAP = 5     # repressor within this many bp of RNAP site = NOT gate
+
+# ── AND definitions (2026-12 AND test) ──────────────────────────────────────
+# "spacing" is the original rule (AND = two non-repressor regulators 15–50 bp
+# apart) and stays the default, so earlier decodes reproduce unchanged.
+# "dual_control" is the stipulated definition pre-registered in
+# docs/AND_TEST_PREREGISTRATION_2026-12.md: a confident activator site and a
+# confident repressor site on the same promoter (centres within
+# DUAL_CONTROL_MAX_BP) form a gate read as  activator AND NOT repressor.
+AND_DEFINITIONS = ("spacing", "dual_control")
+DEFAULT_AND_DEFINITION = "spacing"
+DUAL_CONTROL_MAX_BP = 120
 
 # Known RNAP binding site positions relative to TSS (for E. coli)
 # These are approximate; will be refined when real genomic coords are used
@@ -355,6 +366,61 @@ def apply_grammar_rules(sites):
                 relationships.append(rel)
 
     return relationships
+
+
+def _dual_control_site_ok(site, q_threshold, min_p):
+    """Confidence test for a dual-control partner site.
+
+    Uses the same per-motif locked thresholds as classification. When min_p is
+    given (pre-registered sensitivity analysis), the site must also have
+    p <= min_p.
+    """
+    if not _site_passes_confidence_threshold(site, q_threshold):
+        return False
+    if min_p is not None and site.pvalue > min_p:
+        return False
+    return True
+
+
+def add_dual_control_gates(sites, relationships, max_bp=DUAL_CONTROL_MAX_BP,
+                           q_threshold=None, min_p=None):
+    """Dual-control AND (stipulated definition for the 2026-12 AND test).
+
+    For every confident activator site and confident repressor site whose
+    centres lie within max_bp of each other, add one AND relationship read as
+    "activator AND NOT repressor". The NOT that apply_grammar_rules already
+    recorded for the same pair is kept; the AND is added beside it, because the
+    gate contains the NOT. Returns a new list (the input list is not changed).
+    """
+    if q_threshold is None:
+        q_threshold = CONFIDENCE_Q_THRESHOLD
+    activators = [
+        s for s in sites
+        if s.is_activator() and not s.is_repressor()
+        and _dual_control_site_ok(s, q_threshold, min_p)
+    ]
+    repressors = [
+        s for s in sites
+        if s.is_repressor() and _dual_control_site_ok(s, q_threshold, min_p)
+    ]
+    added = []
+    for act in activators:
+        for rep in repressors:
+            distance = calculate_distance(act, rep)
+            if distance <= max_bp:
+                added.append(LogicalRelationship(
+                    site_a       = act,
+                    site_b       = rep,
+                    distance_bp  = distance,
+                    logic_type   = "AND",
+                    confidence   = "medium",
+                    rule_applied = "dual_control_same_promoter",
+                    notes        = (f"{act.motif_id} AND NOT {rep.motif_id}: "
+                                    f"activator and repressor centres "
+                                    f"{round(distance)} bp apart "
+                                    f"(<= {max_bp} bp, dual-control definition)"),
+                ))
+    return list(relationships) + added
 
 
 def is_custom_pwm_site(site):
@@ -694,7 +760,8 @@ def _biological_class_fields(manifest_data):
 # ── Circuit Summary Builder ────────────────────────────────────────────────────
 
 def build_circuit_summary(sites, relationships, circuit_name, organism,
-                          manifest_data=None):
+                          manifest_data=None, and_definition=DEFAULT_AND_DEFINITION,
+                          and_parameters=None):
     """
     Build a structured circuit summary from sites and relationships.
     This is the Stage 3 output — a logical formula for the circuit.
@@ -735,6 +802,8 @@ def build_circuit_summary(sites, relationships, circuit_name, organism,
         "decoded_at":      datetime.now().isoformat(),
         "decoder_version": __version__,
         "glmp_version":    "2026-06",
+        "and_definition":  and_definition,
+        "and_parameters":  and_parameters or {},
         "dna_topology_class": dna_topology_class,
         "dna_topology_note": dna_topology_note,
         "dna_topology_confidence": dna_topology_confidence,
@@ -748,6 +817,10 @@ def build_circuit_summary(sites, relationships, circuit_name, organism,
             "logic_type_counts":  logic_counts,
             "has_not_gate":       has_not,
             "has_and_gate":       has_and,
+            "dual_control_and_gates": sum(
+                1 for r in relationships
+                if r.rule_applied == "dual_control_same_promoter"
+            ),
             "has_or_logic":       has_or,
             "topology_hint":      topology_hint,
             "dna_topology_class": dna_topology_class,
@@ -821,6 +894,23 @@ def main():
         help="YAML manifest with curated glmp_biological_class metadata"
     )
     parser.add_argument(
+        "--and-definition", default=DEFAULT_AND_DEFINITION,
+        choices=list(AND_DEFINITIONS),
+        help="How AND gates are defined: 'spacing' (default, the original "
+             "15-50 bp rule) or 'dual_control' (activator and repressor on one "
+             "promoter; see docs/AND_TEST_PREREGISTRATION_2026-12.md)"
+    )
+    parser.add_argument(
+        "--dual-control-max-bp", type=float, default=DUAL_CONTROL_MAX_BP,
+        help=f"Maximum activator-repressor centre distance for a dual-control "
+             f"AND (default: {DUAL_CONTROL_MAX_BP})"
+    )
+    parser.add_argument(
+        "--dual-control-min-p", type=float, default=None,
+        help="Optional extra p-value floor for both dual-control partners "
+             "(sensitivity analysis; default: none, locked per-motif thresholds only)"
+    )
+    parser.add_argument(
         "--verbose", action="store_true",
         help="Print detailed output"
     )
@@ -863,7 +953,8 @@ def main():
         print("\nWARNING: No binding sites loaded — INSUFFICIENT_EVIDENCE decode.")
         relationships = []
         summary = build_circuit_summary(
-            [], relationships, args.circuit, args.organism, manifest_data
+            [], relationships, args.circuit, args.organism, manifest_data,
+            and_definition=args.and_definition,
         )
         output_path = args.output or f"{args.circuit}_logic.json"
         with open(output_path, "w", encoding="utf-8") as f:
@@ -924,6 +1015,25 @@ def main():
     print(f"\nApplying GLMP grammar rules...")
     relationships = apply_grammar_rules(all_sites)
 
+    and_parameters = {}
+    if args.and_definition == "dual_control":
+        and_parameters = {
+            "dual_control_max_bp": args.dual_control_max_bp,
+            "dual_control_min_p": args.dual_control_min_p,
+        }
+        before = len(relationships)
+        relationships = add_dual_control_gates(
+            all_sites, relationships,
+            max_bp=args.dual_control_max_bp,
+            min_p=args.dual_control_min_p,
+        )
+        print(f"AND definition: dual_control "
+              f"(max {args.dual_control_max_bp} bp, "
+              f"min p {args.dual_control_min_p}) — "
+              f"{len(relationships) - before} dual-control AND gate(s) added")
+    else:
+        print("AND definition: spacing (original 15-50 bp rule)")
+
     print(f"Relationships found: {len(relationships)}")
 
     if args.verbose:
@@ -936,7 +1046,8 @@ def main():
 
     # Build circuit summary
     summary = build_circuit_summary(
-        all_sites, relationships, args.circuit, args.organism, manifest_data
+        all_sites, relationships, args.circuit, args.organism, manifest_data,
+        and_definition=args.and_definition, and_parameters=and_parameters,
     )
 
     # Print logic summary
