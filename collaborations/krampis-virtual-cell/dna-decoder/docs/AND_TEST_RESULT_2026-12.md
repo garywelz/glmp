@@ -90,11 +90,11 @@ exactly), so coordinates alone would mislead.
 3. **With strict thresholds on both partners, dual control finds the one AND the motif set
    can support.** Only LacI and CRP have strict, locked thresholds, so `dual_minp` can in
    practice only pair CRP with LacI, and lac is the only window with both. That makes the lac
-   call a consistency check, not a discovery: both PWMs were built from sites that include
-   lac's.
+   call partly circular: the LacI PWM was built from lac's own three operators, although lac's
+   CRP site was held out of the CRP PWM's training.
 4. **The limit is motif coverage.** ara's real repressor partner is AraC and flhDC's are
    RcsAB, LrhA and others; none has a PWM here. Reading AND beyond lac needs repressor PWMs
-   with locked, strict thresholds (glmp issue 28 proposes an AraC PWM), and a new
+   with locked, strict thresholds (glmp issue 27 proposes an AraC PWM), and a new
    pre-registration before any rerun.
 
 ## What this does not show
