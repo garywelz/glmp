@@ -69,8 +69,9 @@ default), matching chance sequence in AT-rich promoter DNA.
 
 Sites were matched by sequence identity as the pre-registration requires, using the
 `matched_seq` of the same CRP and LacI hits in the 2026-07-08 decode files. The decoder's
-windows are offset from RegulonDB's genome coordinates (about 677 bp for lac and 657 bp for
-flhDC; ara's window matches exactly), so coordinates alone would mislead.
+windows do not all use RegulonDB's genome coordinates (the 2026-08-20 cross-check recorded
+offsets of 636 to 820 bp for lac; flhDC's CRP site is 657 bp off; ara's window matches
+exactly), so coordinates alone would mislead.
 
 | Window | Activator hit | Repressor partners in the run | RegulonDB | Reading |
 |---|---|---|---|---|
