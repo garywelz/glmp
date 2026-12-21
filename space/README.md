@@ -35,6 +35,7 @@ Theory, framework, empirical test, synthesis, methods (full-title HTML on Google
 - **Paper III:** [Circuit Class Predicts Virtual Cell Model Accuracy: An Empirical Test of the Genomic Computational Complexity Hypothesis](https://storage.googleapis.com/regal-scholar-453620-r7-podcast-storage/mathematics-processes-database/empirical_sequel_draft.html) (780 genes in K562 Perturb-seq, where Class III genes are systematically harder to predict, t = −3.55, p = 0.0015)
 - **Synthesis:** *Genomic Regulatory Complexity and the Limits of Perturbation Prediction* (bioRxiv draft)
 - **Methods:** *Mermaid Flowcharts for Smarter Perturbation Design*, under active revision; a deposited version (v1.6) is on Zenodo, [doi.org/10.5281/zenodo.20831780](https://doi.org/10.5281/zenodo.20831780)
+- **Decoder:** *A Decoder for DNA Regulatory Logic: First Results and Limitations* (provisional preprint, December 2026): what the sequence decoder reads from *E. coli* promoter DNA today, a pre-registered test of AND, and what it cannot yet see. Zenodo, [doi.org/10.5281/zenodo.25505849](https://doi.org/10.5281/zenodo.25505849)
 
 **Teaching (April 2026):** [Flowcharts, Mermaid & smarter perturbation design](https://storage.googleapis.com/regal-scholar-453620-r7-podcast-storage/glmp-v2/slides/GLMP_Krampis_Combined_April_2026.html) — guest seminar slide deck (Prof. Konstantinos Krampis, CUNY BIO 37105 / 77105).
 
