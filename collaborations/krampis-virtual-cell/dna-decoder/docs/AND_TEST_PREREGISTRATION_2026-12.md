@@ -98,4 +98,22 @@ paper treats it as more than provisional.
 
 ## Amendments
 
-None.
+**2026-12-21, after a failed first run and before any result.** The first run on the
+Jetson (12:43 to 12:44 ET) produced no decodes: every FIMO call failed, and the script
+stopped at the first random control. No summary was written and no AND was seen. Two
+faults in `scripts/run_and_test.py`, not in the definitions, are fixed:
+
+1. The script gave FIMO an output folder (`--oc`) inside a `fimo/` folder it never made.
+   A stand-in FIMO that makes only one folder level reproduces the Jetson's failure
+   pattern exactly (every window fails, then a hard stop at `random_ecoli_1`). The real
+   FIMO's message was cut off in the log, so this is the likely cause, not a confirmed
+   one. The script now makes the folder first, and an error now shows the end of FIMO's
+   own message.
+2. The script kept only manifests whose organism is `ecoli_k12`, so it found 16, not the
+   17 named in section 4. `ecoli_lambda_switch` (organism `phage_lambda`) was left out.
+   All completed manifests now run, each with its own manifest organism. Section 4's
+   "17 completed E. coli manifests" means these 17, one of which is the lambda switch.
+
+The partial folder `results/and_test_20261221/` (control sequences only) is left in place
+as the record of that attempt; the second run writes to a new folder. Definitions,
+parameters, controls and predictions are unchanged.
