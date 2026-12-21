@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-2026-12 AND test: decode every completed E. coli circuit, plus negative controls,
+2026-12 AND test: decode every completed circuit, plus negative controls,
 with one uniform set of bacterial PWMs, under three AND settings:
 
   spacing        the original 15-50 bp rule (baseline)
@@ -110,6 +110,8 @@ def random_sequences():
 
 
 def scan(seq_fasta, label, fimo_dir):
+    # Make the parent folder: FIMO's --oc may not create missing parent folders.
+    fimo_dir.mkdir(parents=True, exist_ok=True)
     hits = []
     for pwm in UNIFORM_PWMS:
         pwm_path = DECODER_DIR / pwm
@@ -121,20 +123,22 @@ def scan(seq_fasta, label, fimo_dir):
         res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              universal_newlines=True)
         if res.returncode != 0:
-            raise RuntimeError("FIMO failed for %s / %s: %s" % (label, pwm, res.stderr[:300]))
+            raise RuntimeError("FIMO failed for %s / %s (exit %d); last stderr lines: %s"
+                               % (label, pwm, res.returncode, res.stderr[-600:]))
         hits.append(str(oc / "fimo.tsv"))
     return hits
 
 
 def decode(hits, label, out_dir, manifest_path=None, manifest=None):
     manifest = manifest or {}
+    organism = manifest.get("organism", "ecoli_k12")
     results = {}
     for setting, extra in SETTINGS:
         out_json = out_dir / "decodes" / ("%s__%s.json" % (label, setting))
         out_json.parent.mkdir(parents=True, exist_ok=True)
         cmd = [sys.executable, str(PARSER), "--hits"] + hits + [
             "--circuit", label,
-            "--organism", "ecoli_k12",
+            "--organism", organism,
             "--output", str(out_json),
             "--qvalue-threshold", str(manifest.get("qvalue_threshold", 0.05)),
             "--repressor-qvalue-threshold", str(manifest.get("repressor_qvalue_threshold", 1.0)),
@@ -175,11 +179,12 @@ def main():
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
     out_dir = Path(args.out_dir) if args.out_dir else DECODER_DIR / "results" / ("and_test_" + stamp)
+    # All completed manifests, as pre-registered (17 on 2026-12-21, including the
+    # lambda switch, whose manifest organism is phage_lambda). Each is decoded
+    # with its own manifest organism.
     manifests = sorted(Path(args.manifests_dir).glob("*.yaml"))
-    manifests = [m for m in manifests
-                 if (yaml.safe_load(m.read_text(encoding="utf-8")) or {}).get("organism", "ecoli_k12") == "ecoli_k12"]
 
-    print("AND test — %d E. coli manifests in %s" % (len(manifests), args.manifests_dir))
+    print("AND test — %d completed manifests in %s" % (len(manifests), args.manifests_dir))
     print("Uniform PWMs: " + ", ".join(UNIFORM_PWMS))
     print("Settings: " + ", ".join(s for s, _ in SETTINGS))
     print("Controls: %d dinucleotide shuffles per window, %d random %d bp sequences (seed %d)"
@@ -187,7 +192,8 @@ def main():
     print("Output folder: %s" % out_dir)
     if args.dry_run:
         for m in manifests:
-            print("  would decode " + m.stem)
+            org = (yaml.safe_load(m.read_text(encoding="utf-8")) or {}).get("organism", "ecoli_k12")
+            print("  would decode %s (%s)" % (m.stem, org))
         print("DRY RUN — nothing written.")
         return
     if out_dir.exists():
@@ -229,7 +235,8 @@ def main():
     for name, seq in random_sequences():
         fa = seq_dir / (name + ".fa")
         write_fasta(fa, name, seq)
-        randoms.append({"control": name, "results": decode(scan(fa, name, fimo_dir), name, out_dir)})
+        randoms.append({"control": name, "results": decode(scan(fa, name, fimo_dir), name, out_dir,
+                                                           manifest={"organism": "ecoli_k12"})})
 
     def rate(rows, setting):
         n = len(rows)
