@@ -52,8 +52,9 @@ twice (for example LacI at 367143–367163 in lac).
 The shuffled AND hits under `dual` come from 15 of the 17 windows' shuffles, so they are not
 one odd window. Random sequences with genome-wide base composition gave none, while
 shuffles that keep each promoter window's own AT-rich composition gave many. That points to
-the AT-rich TrpR and LexA motifs, scanned at loose thresholds (TrpR p ≤ 0.05; LexA at the
-default), matching chance sequence in AT-rich promoter DNA.
+the AT-rich TrpR and LexA motifs matching chance sequence in AT-rich promoter DNA. Their
+registered thresholds are the parser's 0.05 default, but FIMO is run with `--thresh 0.01`,
+so in practice they are kept at p ≤ 0.01: still a hundred times looser than CRP's 1e-4.
 
 ## Predictions
 
