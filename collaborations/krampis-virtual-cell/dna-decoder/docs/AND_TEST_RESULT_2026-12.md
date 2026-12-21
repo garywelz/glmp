@@ -52,8 +52,9 @@ twice (for example LacI at 367143–367163 in lac).
 The shuffled AND hits under `dual` come from 15 of the 17 windows' shuffles, so they are not
 one odd window. Random sequences with genome-wide base composition gave none, while
 shuffles that keep each promoter window's own AT-rich composition gave many. That points to
-the AT-rich TrpR and LexA motifs, scanned at loose thresholds (TrpR p ≤ 0.05; LexA at the
-default), matching chance sequence in AT-rich promoter DNA.
+the AT-rich TrpR and LexA motifs matching chance sequence in AT-rich promoter DNA. Their
+registered thresholds are the parser's 0.05 default, but FIMO is run with `--thresh 0.01`,
+so in practice they are kept at p ≤ 0.01: still a hundred times looser than CRP's 1e-4.
 
 ## Predictions
 
@@ -90,11 +91,11 @@ exactly), so coordinates alone would mislead.
 3. **With strict thresholds on both partners, dual control finds the one AND the motif set
    can support.** Only LacI and CRP have strict, locked thresholds, so `dual_minp` can in
    practice only pair CRP with LacI, and lac is the only window with both. That makes the lac
-   call a consistency check, not a discovery: both PWMs were built from sites that include
-   lac's.
+   call partly circular: the LacI PWM was built from lac's own three operators, although lac's
+   CRP site was held out of the CRP PWM's training.
 4. **The limit is motif coverage.** ara's real repressor partner is AraC and flhDC's are
    RcsAB, LrhA and others; none has a PWM here. Reading AND beyond lac needs repressor PWMs
-   with locked, strict thresholds (glmp issue 28 proposes an AraC PWM), and a new
+   with locked, strict thresholds (glmp issue 27 proposes an AraC PWM), and a new
    pre-registration before any rerun.
 
 ## What this does not show
