@@ -77,7 +77,7 @@ Nothing to upload, nothing to keep in sync — when the project updates, your Cl
 If you want the conceptual foundation — why regulatory DNA can be read as logic, how the circuit-complexity classes work, and what the decoder does — these are the places to go:
 
 - **Methods paper (Zenodo):** [doi.org/10.5281/zenodo.20831780](https://doi.org/10.5281/zenodo.20831780)
-- **Decoder paper (Zenodo, December 2026):** *A Decoder for DNA Regulatory Logic: First Results and Limitations*, a provisional preprint on what the decoder reads from *E. coli* promoter DNA today and what it cannot yet see. [doi.org/10.5281/zenodo.25505849](https://doi.org/10.5281/zenodo.25505849) ([PDF in this repo](collaborations/krampis-virtual-cell/dna-decoder-first-results-zenodo.pdf))
+- **Decoder paper (Zenodo, December 2026):** *Toward a Decoder for DNA Regulatory Logic: First Results and Limitations*, a provisional preprint on what the decoder reads from *E. coli* promoter DNA today and what it cannot yet see. [doi.org/10.5281/zenodo.25505848](https://doi.org/10.5281/zenodo.25505848) ([PDF in this repo](collaborations/krampis-virtual-cell/dna-decoder-first-results-zenodo.pdf))
 - **From Inspiration to AI: Biology as Visual Programming** (Medium) — [essay](https://medium.com/@garywelz_47126/from-inspiration-to-ai-biology-as-visual-programming-520ee523029a)
 - **Is the Genome Like a Computer Program?** (ResearchGate) — [PDF](https://www.researchgate.net/profile/Gary-Welz-2/publication/394255600_Is_the_Genome_Like_a_Computer_Program)
 - **Google Scholar profile:** [publications](https://scholar.google.com/citations?view_op=list_works&hl=en&user=3wTcI6EAAAAJ)
@@ -100,7 +100,7 @@ If you build on this work, please cite the methods paper:
 
 If you build on the DNA decoder, please cite the decoder paper:
 
-> Welz, G. (2026). *A Decoder for DNA Regulatory Logic: First Results and Limitations* (provisional preprint). Zenodo. [doi.org/10.5281/zenodo.25505849](https://doi.org/10.5281/zenodo.25505849)
+> Welz, G. (2026). *Toward a Decoder for DNA Regulatory Logic: First Results and Limitations* (provisional preprint). Zenodo. [doi.org/10.5281/zenodo.25505848](https://doi.org/10.5281/zenodo.25505848)
 
 ## Contact
 
