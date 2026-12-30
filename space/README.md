@@ -34,8 +34,8 @@ Theory, framework, empirical test, synthesis, methods (full-title HTML on Google
 - **Paper II:** [The Genome as Computer: Logical Primitives, Runtime States, and the Computational Limits of Biological Prediction](https://storage.googleapis.com/regal-scholar-453620-r7-podcast-storage/mathematics-processes-database/genome_as_computer_v2.html) (a 22-primitive logical vocabulary; nine falsifiable predictions)
 - **Paper III:** [Circuit Class Predicts Virtual Cell Model Accuracy: An Empirical Test of the Genomic Computational Complexity Hypothesis](https://storage.googleapis.com/regal-scholar-453620-r7-podcast-storage/mathematics-processes-database/empirical_sequel_draft.html) (780 genes in K562 Perturb-seq, where Class III genes are systematically harder to predict, t = −3.55, p = 0.0015)
 - **Synthesis:** *Genomic Regulatory Complexity and the Limits of Perturbation Prediction* (bioRxiv draft)
-- **Methods:** *Mermaid Flowcharts for Smarter Perturbation Design*, under active revision; a deposited version (v1.6) is on Zenodo, [doi.org/10.5281/zenodo.20831780](https://doi.org/10.5281/zenodo.20831780)
-- **Decoder:** *Toward a Decoder for DNA Regulatory Logic: First Results and Limitations* (provisional preprint, December 2026): what the sequence decoder reads from *E. coli* promoter DNA today, a pre-registered test of AND, and what it cannot yet see. Zenodo, [doi.org/10.5281/zenodo.25505848](https://doi.org/10.5281/zenodo.25505848)
+- **Methods:** *Mermaid flowcharts for perturbation design: diagrams-as-code, curated databases, and the* E. coli *lac operon as a worked example* (preprint, version 1.6, June 2026; not peer reviewed). The working draft is under active revision. Zenodo, [doi.org/10.5281/zenodo.20831780](https://doi.org/10.5281/zenodo.20831780)
+- **Decoder:** *Toward a Decoder for DNA Regulatory Logic: First Results and Limitations* (provisional preprint, version 2, December 2026; not peer reviewed): what the sequence decoder reads from *E. coli* promoter DNA today, a pre-registered test of AND, and what it cannot yet see. Zenodo, [doi.org/10.5281/zenodo.25505848](https://doi.org/10.5281/zenodo.25505848)
 
 **Teaching (April 2026):** [Flowcharts, Mermaid & smarter perturbation design](https://storage.googleapis.com/regal-scholar-453620-r7-podcast-storage/glmp-v2/slides/GLMP_Krampis_Combined_April_2026.html) — guest seminar slide deck (Prof. Konstantinos Krampis, CUNY BIO 37105 / 77105).
 
@@ -55,7 +55,7 @@ The full catalog of regulatory-process flowcharts is in the [GLMP database table
 
 ### How to Cite This Work
 
-Welz, G. (2024–2025). *Genome Logic Modeling Project (GLMP)*.
+Welz, G. (2024–2026). *Genome Logic Modeling Project (GLMP)*.
 Hugging Face Spaces. https://huggingface.co/spaces/garywelz/glmp
 
 ## 💻 Technology Stack
@@ -69,5 +69,4 @@ Hugging Face Spaces. https://huggingface.co/spaces/garywelz/glmp
 
 **Part of the CopernicusAI Knowledge Engine**
 
-Gary Welz, 2025–2026. Contents dedicated to the public domain under CC0 1.0.
-
+Gary Welz, 2024–2026. Contents dedicated to the public domain under CC0 1.0.

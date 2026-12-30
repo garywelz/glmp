@@ -76,8 +76,8 @@ Nothing to upload, nothing to keep in sync — when the project updates, your Cl
 
 If you want the conceptual foundation — why regulatory DNA can be read as logic, how the circuit-complexity classes work, and what the decoder does — these are the places to go:
 
-- **Methods paper (Zenodo):** [doi.org/10.5281/zenodo.20831780](https://doi.org/10.5281/zenodo.20831780)
-- **Decoder paper (Zenodo, December 2026):** *Toward a Decoder for DNA Regulatory Logic: First Results and Limitations*, a provisional preprint on what the decoder reads from *E. coli* promoter DNA today and what it cannot yet see. [doi.org/10.5281/zenodo.25505848](https://doi.org/10.5281/zenodo.25505848) ([PDF in this repo](collaborations/krampis-virtual-cell/dna-decoder-first-results-zenodo.pdf))
+- **Methods paper (Zenodo, June 2026):** *Mermaid flowcharts for perturbation design: diagrams-as-code, curated databases, and the* E. coli *lac operon as a worked example*, a preprint (version 1.6), not peer reviewed. [doi.org/10.5281/zenodo.20831780](https://doi.org/10.5281/zenodo.20831780)
+- **Decoder paper (Zenodo, December 2026):** *Toward a Decoder for DNA Regulatory Logic: First Results and Limitations*, a provisional preprint (version 2), not peer reviewed, on what the decoder reads from *E. coli* promoter DNA today and what it cannot yet see. [doi.org/10.5281/zenodo.25505848](https://doi.org/10.5281/zenodo.25505848) ([PDF in this repo](collaborations/krampis-virtual-cell/dna-decoder-first-results-zenodo.pdf))
 - **From Inspiration to AI: Biology as Visual Programming** (Medium) — [essay](https://medium.com/@garywelz_47126/from-inspiration-to-ai-biology-as-visual-programming-520ee523029a)
 - **Is the Genome Like a Computer Program?** (ResearchGate) — [PDF](https://www.researchgate.net/profile/Gary-Welz-2/publication/394255600_Is_the_Genome_Like_a_Computer_Program)
 - **Google Scholar profile:** [publications](https://scholar.google.com/citations?view_op=list_works&hl=en&user=3wTcI6EAAAAJ)
